@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>earnings-prep</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f3ef;--panel:#fff;--ink:#17191c;--muted:#626a73;--line:#e2e1db;--soft:#f0efea;
+--accent:#0f6466;--amber:#a86b12;--up:#1e7b4f;--down:#c2412d;--hl:#fde68a;
+--sans:"IBM Plex Sans",ui-sans-serif,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
+[data-theme=dark]{--bg:#111315;--panel:#181b1e;--ink:#e8e6e1;--muted:#9aa1a9;--line:#2a2e33;--soft:#1f2326;
+--accent:#5fb3b3;--amber:#e0a84a;--up:#4cc38a;--down:#f07a62;--hl:rgba(253,230,138,.28)}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+a{color:var(--accent)}
+.num,.tick,.pill,.val,.mlabel,.cell-t,.cell-t2{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+/* top bar */
+.top{display:flex;align-items:center;gap:16px;height:44px;padding:0 16px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5}
+.brand{font-weight:600;letter-spacing:-.01em}.brand span{color:var(--muted);font-weight:400}
+.top .sp{flex:1}.top small{color:var(--muted)}
+.toggle{border:1px solid var(--line);border-radius:6px;padding:4px 10px;font-size:12px;min-height:30px}
+
+/* layout */
+.app{display:grid;grid-template-columns:220px minmax(0,1fr) 380px;min-height:calc(100vh - 44px)}
+.rail{border-right:1px solid var(--line);background:var(--panel);padding:10px 0}
+.rail h3{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:6px 16px 8px;font-weight:500}
+.co{display:grid;grid-template-columns:1fr auto;gap:2px 8px;width:100%;text-align:left;padding:10px 16px;border-left:3px solid transparent;min-height:44px}
+.co:hover{background:var(--soft)}.co[aria-current=true]{background:var(--soft);border-left-color:var(--ink)}
+.co b{font-weight:600}.co .nm{grid-column:1/-1;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.co .when{font-size:12px;color:var(--muted)}.co .when.soon{color:var(--amber);font-weight:500}
+.spark{width:72px;height:22px}.spark path{fill:none;stroke-width:1.5}.spark .up{stroke:var(--up)}.spark .down{stroke:var(--down)}
+
+main{padding:20px 24px 60px;min-width:0}
+.head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}
+.head h1{font-size:24px;letter-spacing:-.02em;margin:0;font-weight:600}
+.head .tk{font-family:var(--mono);color:var(--muted)}
+.head .sic{color:var(--muted);font-size:13px}
+.setup{margin-top:6px;font-size:14px}.setup strong{font-weight:600}
+.setup .amber{color:var(--amber);font-weight:600}
+
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:1px solid var(--line);border-radius:8px;background:var(--panel);margin:16px 0}
+.kpi{padding:10px 14px;border-left:1px solid var(--line)}.kpi:first-child{border-left:0}
+.kpi .l{font-size:11.5px;color:var(--muted)}.kpi .v{font:500 18px var(--mono);margin-top:2px}
+.kpi .s{font-size:12px;color:var(--muted)}.up{color:var(--up)}.down{color:var(--down)}
+
+.grid2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.card h2{font-size:13px;font-weight:600;margin:0 0 2px}.card .cap{font-size:12px;color:var(--muted);margin:0 0 6px}
+.chart{width:100%;height:auto;display:block}
+.chart .grid{stroke:var(--line)}.chart .tick{fill:var(--muted);font-size:10.5px}
+.chart .line{fill:none;stroke:var(--ink);stroke-width:1.6}
+.chart .mark{stroke:var(--muted);stroke-dasharray:2 3;opacity:.5}
+.chart .dot{fill:var(--ink)}.chart .dot.up{fill:var(--up)}.chart .dot.down{fill:var(--down)}
+.chart .pill{font-size:10.5px;font-weight:500}.chart .pill.up{fill:var(--up)}.chart .pill.down{fill:var(--down)}
+.chart .next{stroke:var(--amber);stroke-dasharray:4 3;stroke-width:1.5}.chart .next-label{fill:var(--amber);font:600 11px var(--mono)}
+.chart .bar{fill:var(--line)}.chart .bar.last{fill:var(--accent)}
+.chart .val{font-size:10.5px}.chart .val.up{fill:var(--up)}.chart .val.down{fill:var(--down)}
+.chart .mline{fill:none;stroke:var(--amber);stroke-width:1.5}.chart .mdot{fill:var(--amber)}.chart .mlabel{fill:var(--amber);font-size:11px}
+.chart .legend{fill:var(--muted);font-size:11px}.chart .lg-bar{fill:var(--accent)}.chart .lg-m{fill:var(--amber)}
+.chart .cell{fill:var(--soft)}.chart .cell.beat{fill:color-mix(in srgb,var(--up) 16%,var(--panel))}.chart .cell.miss{fill:color-mix(in srgb,var(--down) 16%,var(--panel))}
+.chart .cell2{fill:var(--soft)}.chart .cell2.up{fill:color-mix(in srgb,var(--up) 9%,var(--panel))}.chart .cell2.down{fill:color-mix(in srgb,var(--down) 9%,var(--panel))}
+.chart .cell-t{font-size:12px;fill:var(--ink);font-weight:500}.chart .cell-t2{font-size:11.5px;fill:var(--muted)}
+.rowlab{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin:8px 0 2px}
+.chart .inbar{fill:#fff;font:500 11px var(--mono)}.chart .tick.yr{font-weight:600;fill:var(--ink)}
+.chart .dot.ring{stroke:var(--panel);stroke-width:2}
+.grid2{align-items:start}
+.brief{max-width:860px}
+.basis{font-size:12px;color:var(--muted)}
+/* prep additions */
+.sec h2 .n{font:600 12px var(--mono);color:var(--accent);border:1px solid var(--accent);border-radius:50%;width:20px;height:20px;display:inline-grid;place-items:center}
+table.gt{width:100%;border-collapse:collapse;font-size:13px;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.gt th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:500;text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--soft)}
+.gt td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:middle}.gt tr:last-child td{border-bottom:0}
+.gt td.g{font-family:var(--mono);white-space:nowrap;text-align:right;width:1%;padding-right:18px}.gt th.r{text-align:right;padding-right:18px}.gt .b{font-size:11.5px;color:var(--muted)}
+.gt td.fill{width:150px;border-left:1px solid var(--line);color:var(--muted);font-size:12px;text-align:center}
+.gt caption{text-align:left;font-size:12px;color:var(--muted);padding:0 0 6px}
+.gt sup.fn{vertical-align:baseline;position:relative;top:-.35em;font-size:10px}
+.gt tr.row{cursor:pointer}.gt tr.row:hover{background:var(--soft)}.gt tr.row[aria-pressed=true]{background:color-mix(in srgb,var(--hl) 45%,transparent)}
+.gt sup.fn{margin-left:4px}
+details.more{margin-top:8px}details.more summary{cursor:pointer;color:var(--accent);font-size:13px;padding:6px 0}
+.vs{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;align-items:center;font-size:13px;margin:4px 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.vs .vl{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);display:block;margin-bottom:2px}
+.chart.rb{width:280px}.chart .rbt{fill:var(--muted);font:11px var(--mono)}.chart .rbt.e{fill:var(--amber);font-weight:600}.chart .rng{fill:color-mix(in srgb,var(--accent) 30%,var(--panel));stroke:var(--accent)}.chart .mid{stroke:var(--accent);stroke-width:2}
+.chart .est{fill:var(--amber);stroke:var(--panel);stroke-width:2}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px 8px}
+.tile .tl{font-size:12px;color:var(--muted)}.tile .tv{font-size:19px;font-weight:500;display:flex;align-items:baseline;gap:8px}
+.tile .td{font-size:12px}.tile .tx{display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted)}
+.chart .tline{fill:none;stroke:var(--ink);stroke-width:1.5}.chart .tlast{fill:var(--ink)}.chart .tago{fill:var(--panel);stroke:var(--ink);stroke-width:1.6}
+.chart .zero{stroke:var(--muted);stroke-dasharray:2 2}
+.chart .seg{cursor:pointer}.chart .seg.exec{fill:var(--accent)}.chart .seg.analyst{fill:var(--amber)}.chart .seg.ir{fill:#8a929b}
+.chart .seg:hover,.chart .seg.on{fill:var(--ink)}.chart.arc .tick{font-size:11px}
+.legend2{font-size:12.5px!important;color:var(--ink)!important}.chart .qa{stroke:var(--ink);stroke-dasharray:3 3}
+.legend2{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px;color:var(--muted);margin:6px 0 0}.legend2 i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.tone{display:flex;flex-wrap:wrap;gap:4px 22px;font-size:13px;margin:8px 0 4px}.tone b{font-family:var(--mono);font-weight:500}
+.kpi .v{white-space:nowrap}.kpi .v small{font-size:12px;color:var(--muted);font-weight:400}
+.spark .rb{fill:var(--line)}.spark .rb-last{fill:var(--accent)}
+.pick{margin-top:6px;font-size:12.5px;color:var(--muted)}.pick b{font:600 10.5px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--accent);border:1px solid var(--accent);border-radius:4px;padding:1px 5px;margin-right:6px}
+
+/* brief */
+.brief{margin-top:22px}
+.sec{margin-top:26px;scroll-margin-top:56px}.sec h2{font-size:17px;letter-spacing:-.01em;margin:0 0 6px;font-weight:600;display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline}
+.sec h2 small{font-weight:400;color:var(--muted);font-size:12px}
+.claim{display:block;width:100%;text-align:left;padding:7px 10px;margin:0 -10px;border-radius:6px;line-height:1.55}
+.claim:hover{background:var(--soft)}.claim[aria-pressed=true]{background:color-mix(in srgb,var(--hl) 55%,transparent)}
+.claim:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+sup.fn{font:600 11px var(--mono);color:var(--accent);margin-left:3px;padding:0 2px}
+.nav{display:flex;align-items:center;gap:6px;margin-bottom:10px}.nav h3{margin:0;flex:1}
+.nav button{border:1px solid var(--line);border-radius:6px;min-width:34px;min-height:34px;font-size:15px}
+.nav button:disabled{opacity:.35;cursor:default}.keys{font-size:11px;color:var(--muted);margin-top:16px}
+.tag{font:500 10.5px var(--mono);color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 4px;margin-left:6px;white-space:nowrap}
+.flag{color:var(--amber);font:500 11px var(--mono);margin-left:6px}
+.av{color:var(--muted)}
+.trust{margin-top:24px;padding-top:12px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 18px}
+.trust b{color:var(--ink);font-weight:500}
+
+/* source drawer */
+aside{border-left:1px solid var(--line);background:var(--panel);position:sticky;top:44px;height:calc(100vh - 44px);overflow:auto;padding:18px 18px 40px}
+aside h3{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 10px;font-weight:500}
+aside .said{font-size:14px;font-weight:500;margin:0 0 14px}
+.src{border-top:1px solid var(--line);padding:12px 0}
+.src .meta{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted)}
+.src .ok{color:var(--up);font-weight:500;white-space:nowrap}
+.src p{font-size:13px;line-height:1.6;margin:6px 0 8px;color:var(--ink)}
+.src mark{background:var(--hl);color:inherit;padding:1px 0;border-radius:2px}
+.src a{font-size:12.5px;text-decoration:none;font-weight:500}
+.docs li{margin:6px 0;font-size:13px}.docs{padding-left:18px}
+
+.empty{color:var(--muted);font-size:13px}
+
+@media (max-width:1180px){.app{grid-template-columns:200px minmax(0,1fr)}aside{position:fixed;right:0;top:44px;width:min(420px,100vw);box-shadow:-8px 0 24px rgba(0,0,0,.12);transform:translateX(100%);transition:transform .18s}aside.open{transform:none}}
+@media (max-width:760px){.app{grid-template-columns:1fr}.rail{display:flex;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:0}.rail h3{display:none}
+.co{min-width:150px;border-left:0;border-bottom:3px solid transparent}.co[aria-current=true]{border-bottom-color:var(--ink)}
+main{padding:16px 14px 60px}.kpis{grid-template-columns:repeat(2,1fr)}.kpi:nth-child(odd){border-left:0}.kpi{border-top:1px solid var(--line)}.kpi:nth-child(-n+2){border-top:0}
+.grid2{grid-template-columns:1fr}aside{top:auto;bottom:0;width:100%;height:72vh;border-radius:12px 12px 0 0;transform:translateY(100%)}aside.open{transform:none}}
+@media (prefers-reduced-motion:reduce){aside{transition:none}}
+</style>
+</head>
+<body>
+<div class="top">
+  <a class="brand" href="index.html" style="text-decoration:none;color:inherit">earnings-prep <span>· earnings board ›</span></a>
+  <div class="sp"></div>
+  <small id="asof"></small>
+  <button class="toggle" id="theme" aria-label="Toggle dark mode">Dark</button>
+</div>
+<div class="app">
+  <nav class="rail" aria-label="Watchlist"><h3>Reporting soon</h3><div id="rail"></div></nav>
+  <main id="main"></main>
+  <aside id="drawer" aria-live="polite"></aside>
+</div>
+<script src="data.js"></script>
+<script src="charts.js"></script>
+<script>
+const D = window.EP_DATA, E = window.EP, esc = E.esc;
+const byT = Object.fromEntries(D.companies.map(c => [c.ticker, c]));
+const order = D.companies.slice().sort((a, b) => (a.next?.date || "9") < (b.next?.date || "9") ? -1 : 1);
+const SECTION_ORDER = ["watch", "last_quarter", "track_record", "call"];
+const UNIT = (r, v) => r.unit === "%" ? v + "%" : r.unit === "$" ? "$" + v.toFixed(2) : r.unit === "$B" ? "$" + v + "B" : r.unit === "$M" ? "$" + v + "M" : r.unit === "pp" ? v + "pp" : r.unit === "x" ? v + "x" : String(v);
+const range = (r) => E.range(r);
+// a watch sentence that only restates guidance figures already in the scorecard is left out
+const restates = (cl, rows) => {
+  const vals = new Set(rows.flatMap(r => [r.low, r.high, (r.low + r.high) / 2, (r.high - r.low) / 2].map(v => String(+Math.abs(v).toFixed(4)))));
+  const nums = (cl.text.match(/\d[\d,]*(?:\.\d+)?/g) || []).map(n => String(+n.replace(/,/g, "")));
+  return nums.length >= 2 && nums.filter(n => vals.has(n)).length / nums.length >= 0.6;
+};
+const SECTION_NOTE = {watch: "guidance and named risks", last_quarter: "from the earnings release and filing",
+  track_record: "Alpha Vantage data, SEC EPS alongside", call: "earnings-call transcript"};
+const DOCNAME = {R: "Earnings release", M: "MD&A", T: "Call transcript"};
+let current, notes = [];
+
+document.getElementById("asof").textContent = (D.public ? "Updated " : "Prices as of ") + E.fmtDate(D.asof, {month: "short", day: "numeric", year: "numeric"});
+
+function whenText(c) {
+  if (!c.next) return "";
+  const n = E.daysUntil(c.next.date);
+  return n < 0 ? "reported" : n === 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`;
+}
+
+function rail() {
+  document.getElementById("rail").innerHTML = order.map(c => {
+    const n = c.next ? E.daysUntil(c.next.date) : 99;
+    return `<button class="co" data-t="${c.ticker}" aria-current="${c === current}">
+      <b>${c.ticker}</b>${E.sparkline(c, {w: 72, h: 22})}
+      <span class="nm" title="${esc(E.titleCase(c.name))}">${esc(E.titleCase(c.name))}</span>
+      <span class="when ${n <= 3 ? "soon" : ""}">${c.next ? E.fmtDate(c.next.date) + " · " + whenText(c) : ""}</span></button>`;
+  }).join("");
+  document.querySelectorAll(".co").forEach(b => b.onclick = () => { location.hash = b.dataset.t; });
+}
+
+function kpisPublic(c) {
+  const s = E.stats(c), g = E.epsGuide(c), fin = E.FINANCIAL.test(c.sic || "");
+  const inc = c.income, n = inc.length - 1, dm = s.opMargin != null && s.opMarginPrev != null ? s.opMargin - s.opMarginPrev : null;
+  const cell = (l, v, sub) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${sub}</div></div>`;
+  const rg = (c.guidance || []).find(r => r.horizon === "next_quarter" && /^(total )?revenue$|^revenue$/i.test(r.metric.trim()) && r.unit !== "%");
+  return `<div class="kpis">
+    ${cell("Revenue, " + E.qLabel(s.q), E.money(s.rev), `<span class="${s.revYoy >= 0 ? "up" : "down"}">${E.pct(s.revYoy)}</span> y/y`)}
+    ${fin ? cell("Net margin", E.pct(s.netMargin, 1, false), "operating margin n/m for a financial company")
+          : cell("Operating margin", E.pct(s.opMargin, 1, false), dm == null ? "–" : `<span class="${dm >= 0 ? "up" : "down"}">${dm >= 0 ? "+" : "−"}${Math.abs(dm).toFixed(1)}pp</span> y/y`)}
+    ${s.gaapEps != null ? cell("GAAP diluted EPS", E.eps(s.gaapEps), E.qLabel(s.gaapEpsQ))
+        : cell("Net income, GAAP", E.money(inc[n].ni), s.niYoy == null ? E.qLabel(s.q) : `<span class="${s.niYoy >= 0 ? "up" : "down"}">${E.pct(s.niYoy, 0)}</span> y/y · ${E.qLabel(s.q)}`)}
+    ${g ? cell("EPS guide", `${E.eps(g.low)}–${E.eps(g.high).slice(1)}`, `${esc(g.basis || "basis not stated")} · ${esc(g.period)}`)
+        : rg ? cell("Revenue guide", range(rg), esc(rg.period)) : cell("Financial guide", "none", "no revenue or EPS guide in the release")}
+    ${s.gaapEps != null ? cell("Net income, GAAP", E.money(inc[n].ni), s.niYoy == null ? "" : `<span class="${s.niYoy >= 0 ? "up" : "down"}">${E.pct(s.niYoy, 0)}</span> y/y`)
+        : g && rg ? cell("Revenue guide", range(rg), esc(rg.period))
+        : cell("GAAP diluted EPS", "in release", "fiscal Q4 EPS isn’t in the SEC’s quarterly data")}
+  </div>`;
+}
+
+function kpis(c) {
+  if (D.public || !c.quarters) return kpisPublic(c);
+  const s = E.stats(c), g = E.epsGuide(c), since = E.sinceLast(c);
+  const cell = (l, v, sub) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${sub}</div></div>`;
+  return `<div class="kpis">
+    ${cell("Consensus EPS", E.eps(c.next?.av_est), "AV basis")}
+    ${g ? cell("EPS guide", `${E.eps(g.low)}–${E.eps(g.high).slice(1)}`, `${esc(g.basis || "basis not stated")} · ${esc(g.period)}`)
+        : cell("EPS guide", "none", "no quarterly EPS guidance given")}
+    ${cell("Beat record", `${s.beats}/${s.n}`, `last <span class="${s.lastSurprise >= 0 ? "up" : "down"}">${E.pct(s.lastSurprise)}</span> · AV basis`)}
+    ${cell("Typical report-week move", "±" + (s.avgAbsMove ?? 0).toFixed(1) + "%", `stock rose ${s.ups} of ${s.nMoves} times · last <span class="${s.lastMove >= 0 ? "up" : "down"}">${E.pct(s.lastMove)}</span>`)}
+    ${since ? cell("Stock since last report", E.pct(since.pct), `<span class="${since.pct >= 0 ? "up" : "down"}">${since.pct >= 0 ? "▲" : "▼"}</span> since ${E.fmtDate(since.since)} · now $${s.price.toFixed(2)}`) : cell("Stock, 12 months", E.pct(s.chg1y, 0), "")}
+  </div>`;
+}
+
+// guidance scorecard: the company's own targets, with a blank column to fill on report day
+function guideRows(rows, samePeriod) {
+  return rows.map(r => {
+    const i = notes.push({text: `${r.metric}, ${r.period}: ${range(r)}${r.basis ? " (" + r.basis + ")" : ""}`, basis: "filing",
+      cites: [{doc: r.doc, para: r.para, quote: r.quote, context: r.context}]}) - 1;
+    return `<tr class="row" data-i="${i}" tabindex="0" aria-pressed="false"><td>${esc(r.metric)}<sup class="fn">${i + 1}</sup>${(() => { const b = [samePeriod ? "" : r.period, /GAAP/i.test(r.metric) ? "" : r.basis].filter(Boolean).join(" · "); return b ? `<div class="b">${esc(b)}</div>` : ""; })()}</td>
+      <td class="g">${range(r)}</td><td class="fill" title="Filled in from the release after the report">—</td></tr>`;
+  }).join("");
+}
+// the quarter just reported against the company's own guidance for it (filled after each report)
+function scoredBlock(c) {
+  const s = c.scored;
+  if (!s) return "";
+  const V = {above: ["▲ above", "var(--ink)"], inside: ["● inside", "var(--muted)"], below: ["▼ below", "var(--ink)"]};  // no green/red: below is good for costs, bad for revenue
+  const n = (v) => s.rows.filter(r => r.verdict === v).length;
+  const body = s.rows.map(r => {
+    const i = notes.push({text: `${r.metric}, ${r.period}: reported ${range({...r, low: r.actual, high: r.actual})} against a guide of ${range(r)}`, basis: "filing",
+      cites: [{doc: "R", para: r.para, quote: r.quote, context: r.context}]}) - 1;
+    const [t, col] = V[r.verdict];
+    return `<tr class="row" data-i="${i}" tabindex="0" aria-pressed="false"><td>${esc(r.metric)}<sup class="fn">${i + 1}</sup>${r.basis && !/GAAP/i.test(r.metric) ? `<div class="b">${esc(r.basis)}</div>` : ""}</td>
+      <td class="g">${range(r)}</td><td class="g">${range({...r, low: r.actual, high: r.actual})}</td><td style="color:${col};white-space:nowrap">${t}</td></tr>`;
+  }).join("");
+  return `<table class="gt" style="margin-bottom:14px"><caption>Reported ${E.fmtDate(s.reported_on)} against the company’s own guidance: ${n("above")} above, ${n("inside")} inside, ${n("below")} below</caption>
+    <thead><tr><th>Company target</th><th class="r">Guide</th><th class="r">Reported</th><th></th></tr></thead><tbody>${body}</tbody></table>`;
+}
+function scorecard(c) {
+  // most-watched first: revenue, EPS, margins, then everything else (stable within a rank)
+  const RANK = [/revenue(?! growth)|^sales/i, /revenue growth|sales growth/i, /EPS|earnings per share/i, /margin/i, /expense|opex|capex|cash flow/i];
+  const rank = (r) => { const k = RANK.findIndex(re => re.test(r.metric)); return k < 0 ? 9 : k; };
+  const rows = (c.guidance || []).map((r, i) => [r, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(x => x[0]);
+  if (!rows.length) return `<p class="empty">The company gave no numeric guidance in its last release or call.</p>`;
+  const nq = rows.filter(r => r.horizon === "next_quarter"), rest = rows.filter(r => r.horizon !== "next_quarter");
+  const head = `<thead><tr><th>Company target</th><th class="r">Guide</th><th>Reported${c.next ? ", " + E.fmtDate(c.next.date) : ""}</th></tr></thead>`;
+  const table = (rs) => { const p = new Set(rs.map(r => r.period)); const one = p.size === 1;
+    return `<table class="gt">${one ? `<caption>Guidance for ${esc([...p][0])}, from the last ${D.public ? "earnings release" : "release and call"}</caption>` : ""}${head}<tbody>${guideRows(rs, one)}</tbody></table>`; };
+  const g = E.epsGuide(c);
+  const vs = g && g.est != null ? `<div class="vs"><span>${g.comparable ? E.rangeBar(g) : ""}</span><span><span class="vl">EPS: company guide vs consensus</span>${g.comparable
+      ? `Consensus <b class="num">${E.eps(g.est)}</b> is ${g.est < g.low ? "below the company’s range" : g.est > g.high ? "above the company’s range" : `inside the range, ${g.est < g.mid ? "below" : "at or above"} the <span class="num">${E.eps(g.mid)}</span> midpoint`}.`
+      : `Consensus <b class="num">${E.eps(g.est)}</b> is on a different basis from the ${esc(g.basis)} guide (<span class="num">${E.eps(g.low)}–${E.eps(g.high).slice(1)}</span>), so they can’t be compared.`}</span></div>` : "";
+  return `${vs}${table(nq.length ? nq : rest.slice(0, 6))}
+    ${nq.length && rest.length ? `<details class="more"><summary>Full-year and longer targets (${rest.length})</summary>${table(rest)}</details>` : ""}`;
+}
+
+function callBlock(c) {
+  const t = E.callTone(c);
+  if (!t) return `<p class="empty">No call transcript available from Alpha Vantage for this quarter.</p>`;
+  const f = (v) => v == null ? "not in transcript" : v.toFixed(2);
+  return `<div class="card"><h2>Tone through the call, ${esc(c.call.quarter)}</h2>
+    <p class="cap">Each bar is one speaker turn; height is Alpha Vantage’s sentiment score (0–1). Click a bar to read the turn.</p>
+    ${E.callArc(c)}
+    <div class="legend2"><span><i style="background:var(--accent)"></i>Management</span><span><i style="background:var(--amber)"></i>Analysts</span><span><i style="background:var(--muted)"></i>Investor relations</span></div>
+    <div class="tone"><span>Management, prepared: <b>${f(t.prepared)}</b></span><span>Management, answering: <b>${f(t.answers)}</b></span><span>Analysts: <b>${f(t.analysts)}</b> over ${t.turns} turns</span></div></div>`;
+}
+
+function claimHtml(cl) {
+  if (cl.basis === "alpha_vantage")
+    return `<div class="claim av">${esc(cl.text.replace(/\s*\(per Alpha Vantage\)\.?$/, "."))}<span class="tag">Alpha Vantage</span></div>`;
+  const i = notes.push(cl) - 1;
+  const fns = `<sup class="fn">${notes.length}</sup>`;
+  const flag = cl.flag ? `<span class="flag" title="Not found in the quoted text">⚠ check ${esc(cl.flag.join(", "))}</span>` : "";
+  return `<button class="claim" data-i="${i}" aria-pressed="false">${esc(cl.text)}${fns}${flag}</button>`;
+}
+
+function render(c) {
+  current = c; notes = [];
+  document.title = `${c.ticker} · ${E.titleCase(c.name)} · earnings-prep`;
+  rail();
+  const s = E.stats(c), sec = Object.fromEntries(c.sections.map(x => [x.key, x]));
+  const claims = (k) => sec[k] ? sec[k].claims.filter(cl => k !== "watch" || !restates(cl, c.guidance || [])).map(claimHtml).join("") : "";
+  const H = (n, t, sub) => `<h2><span class="n">${n}</span>${t} <small>${sub}</small></h2>`;
+  document.getElementById("main").innerHTML = `
+    <div class="head"><h1>${esc(E.titleCase(c.name))}</h1><span class="tk">${c.ticker}</span><span class="sic">${esc(c.sic || "")}</span></div>
+    <div class="setup">${c.next ? `Reports <span class="amber">${E.fmtDate(c.next.date, {weekday: "short", month: "short", day: "numeric"})}, ${E.when(c.next.time)}</span> (${whenText(c)}) for the quarter ending ${E.fmtDate(c.next.fiscal_end, {month: "short", day: "numeric", year: "numeric"})}` : ""}</div>
+    ${c.pick ? `<div class="pick"><b>${c.pick.group === "sleeper" ? "Sleeper" : "Core"}</b>${esc(c.pick.why)}</div>` : ""}
+    ${kpis(c)}
+    <div class="brief" style="max-width:none">
+    <section class="sec">${H(1, "What to check on the day", "the company’s own targets, then the open questions")}
+      ${scoredBlock(c)}${scorecard(c)}<div style="margin-top:12px">${claims("watch")}</div></section>
+    <section class="sec">${H(2, "How the business is trending", "last 12 quarters · hollow dot = same quarter a year earlier · SEC XBRL filings")}
+      <div class="tiles">${E.trendSeries(c).map(t => E.tile(t)).join("")}</div>
+      <div style="margin-top:12px">${claims("last_quarter")}</div></section>
+    ${c.prices ? `<section class="sec">${H(3, "How the stock has reacted", "history only, not a forecast")}
+      <div class="grid2">
+        <div class="card"><h2>Price, weekly close</h2><p class="cap">Markers are reports, labelled with that week’s move. Dashed line: next report.</p>${E.priceChart(c)}</div>
+        <div class="card"><h2>Last 8 reports</h2><p class="cap">Top: EPS surprise vs consensus. Bottom: report-week move. Oldest left. Alpha Vantage.</p>${E.beatStrip(c)}</div>
+      </div><div style="margin-top:12px">${claims("track_record")}</div></section>
+    <section class="sec">${H(4, "What management stressed last time", "earnings-call transcript")}
+      ${callBlock(c)}<div style="margin-top:12px">${claims("call")}</div></section>` : ""}
+    </div>
+    <div class="trust"><span><b id="n-notes"></b> cited items on this page, each quote matched to its filing in code</span>
+      <span><b>${c.stats.number_flags}</b> flagged for review</span>
+      <span>${esc(c.model)} · built ${E.fmtDate(c.built.slice(0, 10))}</span>
+      <span>${D.public ? "Sources: SEC EDGAR filings, linked on every sentence." : "Private build: includes Alpha Vantage data."} Research aid only, not investment advice. <a href="index.html#about">How this is made</a></span></div>`;
+  document.getElementById("n-notes").textContent = notes.length;
+  document.querySelectorAll("tr.row[data-i]").forEach(r => { r.onclick = () => openClaim(+r.dataset.i, r); r.onkeydown = e => { if (e.key === "Enter") openClaim(+r.dataset.i, r); }; });
+  document.querySelectorAll(".seg[data-seg]").forEach(b => b.onclick = () => openSeg(c, +b.dataset.seg, b));
+  document.querySelectorAll(".claim[data-i]").forEach(b => b.onclick = () => openClaim(+b.dataset.i, b));
+  drawer();
+}
+
+function highlight(context, quote) {
+  const pat = quote.trim().split(/\s+/).map(w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/['’]/g, "['’]").replace(/[-–—]/g, "[-–—]")).join("[\\s|]+");
+  const m = new RegExp(pat, "i").exec(context);
+  if (!m) return esc(context);
+  return esc(context.slice(0, m.index)) + "<mark>" + esc(m[0]) + "</mark>" + esc(context.slice(m.index + m[0].length));
+}
+
+function drawer(i) {
+  const c = current, el = document.getElementById("drawer");
+  if (i == null) {
+    el.classList.remove("open");
+    el.innerHTML = `<h3>Sources</h3><p class="empty">Select any sentence to see the passage it came from, highlighted in context.</p>
+      <ul class="docs">${Object.entries(c.docs).map(([k, d]) => `<li>${d.url ? `<a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.title)}</a>` : esc(d.title)}</li>`).join("")}</ul>`;
+    return;
+  }
+  const cl = notes[i];
+  el.dataset.i = i;
+  el.innerHTML = `<div class="nav"><h3>Note ${i + 1} of ${notes.length}</h3>
+      <button data-go="${i - 1}" ${i === 0 ? "disabled" : ""} aria-label="Previous note">‹</button>
+      <button data-go="${i + 1}" ${i === notes.length - 1 ? "disabled" : ""} aria-label="Next note">›</button>
+      <button class="close" aria-label="Close sources">×</button></div><p class="said">${esc(cl.text)}</p>` +
+    cl.cites.map((ct, k) => {
+      const d = c.docs[ct.doc], link = d.url ? `<a href="${esc(d.url)}#:~:text=${encodeURIComponent(ct.quote.replace(/\s*\|\s*/g, " ").split(/\s+/).slice(0, 8).join(" "))}" target="_blank" rel="noopener">Open in filing at this passage ↗</a>` : `<span class="empty">Transcript via Alpha Vantage, no public link</span>`;
+      return `<div class="src"><div class="meta"><span>${cl.cites.length > 1 ? String.fromCharCode(97 + k) + " · " : ""}${DOCNAME[ct.doc]} · ¶${ct.para.slice(1)}</span><span class="ok" title="The highlighted quote was found word for word in this paragraph. The sentence above is a summary of it.">✓ quote found in source</span></div>
+        <p>${highlight(ct.context, ct.quote)}</p>${link}</div>`;
+    }).join("") + `<p class="keys">Keys: j / k next and previous note · Esc close</p>`;
+  el.classList.add("open");
+  el.querySelector(".close").onclick = closeDrawer;
+  el.querySelectorAll("[data-go]").forEach(b => b.onclick = () => go(+b.dataset.go));
+}
+
+function closeDrawer() { drawer(); document.querySelectorAll(".seg.on").forEach(b => b.classList.remove("on")); document.querySelectorAll(".claim,tr.row").forEach(b => b.setAttribute("aria-pressed", "false")); }
+function go(i) {
+  if (i < 0 || i >= notes.length) return;
+  const btn = document.querySelector(`.claim[data-i="${i}"],tr.row[data-i="${i}"]`);
+  openClaim(i, btn);
+  btn.scrollIntoView({block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
+}
+document.addEventListener("keydown", e => {
+  if (e.target.matches("input,textarea")) return;
+  const cur = document.getElementById("drawer").classList.contains("open") ? +document.getElementById("drawer").dataset.i : -1;
+  if (e.key === "j") go(cur + 1);
+  else if (e.key === "k") go(Math.max(0, cur - 1));
+  else if (e.key === "Escape") closeDrawer();
+});
+
+function openClaim(i, btn) {
+  document.querySelectorAll(".claim,tr.row").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
+  document.querySelectorAll(".seg.on").forEach(b => b.classList.remove("on"));
+  drawer(i);
+}
+function openSeg(c, i, bar) {
+  const s = c.call.segments.find(x => x.i === i), el = document.getElementById("drawer");
+  document.querySelectorAll(".seg.on").forEach(b => b.classList.remove("on")); bar.classList.add("on");
+  el.innerHTML = `<div class="nav"><h3>Call turn ${i} of ${c.call.segments.length}</h3><button class="close" aria-label="Close">×</button></div>
+    <p class="said">${esc(s.speaker)} <span class="empty">· ${esc(s.title)}</span></p>
+    <div class="src"><div class="meta"><span>${s.i >= c.call.qa_start ? "Q&A" : "Prepared remarks"} · ${s.words} words</span><span>sentiment ${s.sentiment} (Alpha Vantage)</span></div>
+    <p>${esc(s.text)}${s.text.length >= 600 ? " …" : ""}</p></div>`;
+  el.classList.add("open");
+  el.querySelector(".close").onclick = closeDrawer;
+}
+
+function route() { render(byT[location.hash.slice(1)] || order[0]); }
+window.addEventListener("hashchange", route);
+const th = document.getElementById("theme");
+function setTheme(t) { document.documentElement.dataset.theme = t; th.textContent = t === "dark" ? "Light" : "Dark"; localStorage.setItem("ep-theme", t); }
+th.onclick = () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+setTheme(localStorage.getItem("ep-theme") || "light");
+route();
+</script>
+</body>
+</html>
